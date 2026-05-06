@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Kullanıcılar (Öğretmen ve Öğrenciler)
+model User {
+  id         String   @id @default(uuid())
+  role       Role     @default(STUDENT)
+  name       String
+  email      String   @unique
+  password   String   
+  deviceId   String?  // GÜVENLİK: Öğrencinin telefon ID'si
+  
+  taughtCourses Course[] @relation("TeacherCourses")
+  enrollments   Enrollment[]
+  records       AttendanceRecord[]
+  
+  createdAt  DateTime @default(now())
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+}
+
+// 2. Dersler
+model Course {
+  id         String   @id @default(uuid())
+  name       String   // Örn: "CS101 Veri Yapıları"
+  teacherId  String
+  teacher    User     @relation("TeacherCourses", fields: [teacherId], references: [id])
+  
+  enrollments Enrollment[]
+  sessions    AttendanceSession[]
+}
+
+// 3. Kayıtlı Öğrenciler
+model Enrollment {
+  id         String   @id @default(uuid())
+  courseId   String
+  studentId  String
+  
+  course     Course   @relation(fields: [courseId], references: [id])
+  student    User     @relation(fields: [studentId], references: [id])
+
+  @@unique([courseId, studentId])
+}
+
+// 4. Yoklama Oturumları 
+model AttendanceSession {
+  id          String   @id @default(uuid())
+  courseId    String
+  beaconToken String   @unique // Örn: X7B9-K2
+  status      SessionStatus @default(ACTIVE)
+  
+  course      Course   @relation(fields: [courseId], references: [id])
+  records     AttendanceRecord[]
+  
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime 
+}
+
+enum SessionStatus {
+  ACTIVE
+  CLOSED
+}
+
+// 5. Yoklama Kayıtları
+model AttendanceRecord {
+  id          String   @id @default(uuid())
+  sessionId   String
+  studentId   String
+  rssiValue   Int      // Sinyal gücü
+  
+  session     AttendanceSession @relation(fields: [sessionId], references: [id])
+  student     User              @relation(fields: [studentId], references: [id])
+  
+  scannedAt   DateTime @default(now())
+
+  @@unique([sessionId, studentId])
+}

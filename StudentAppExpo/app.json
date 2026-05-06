@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "StudentAppExpo",
+    "slug": "StudentAppExpo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "react-native-ble-manager",
+        {
+          "neverForLocation": true
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.serkan.studentapp",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "Yoklama için Bluetooth taraması gereklidir.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "permissions": [
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN"
+      ],
+      "package": "com.serkan.studentapp"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c99e3fec-fc69-483a-91e0-9a269640578f"
+      }
+    }
+  }
+}
