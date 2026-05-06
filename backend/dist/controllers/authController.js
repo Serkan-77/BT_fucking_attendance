@@ -1,7 +1,12 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.login = void 0;
 const database_1 = require("../config/database");
+const bcryptjs_1 = __importDefault(require("bcryptjs"));
+const jwt_1 = require("../utils/jwt");
 const login = async (req, res) => {
     try {
         const { email, password, deviceId } = req.body;
@@ -13,8 +18,17 @@ const login = async (req, res) => {
             res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
             return;
         }
-        // (Not: Şimdilik şifreyi düz metin kontrol ediyoruz, daha sonra bcrypt ekleyeceğiz)
-        if (user.password !== password) {
+        let passwordMatches = await bcryptjs_1.default.compare(password, user.password);
+        // Geriye dönük uyumluluk: eski plain password kayıtlarını ilk girişte hash'e yükselt
+        if (!passwordMatches && user.password === password) {
+            const hashedPassword = await bcryptjs_1.default.hash(password, 10);
+            await database_1.prisma.user.update({
+                where: { id: user.id },
+                data: { password: hashedPassword }
+            });
+            passwordMatches = true;
+        }
+        if (!passwordMatches) {
             res.status(401).json({ error: 'Hatalı şifre.' });
             return;
         }
@@ -39,8 +53,10 @@ const login = async (req, res) => {
             }
         }
         // 3. Başarılı Giriş
+        const token = (0, jwt_1.signAccessToken)({ userId: user.id, role: user.role });
         res.status(200).json({
             message: 'Giriş başarılı!',
+            accessToken: token,
             user: {
                 id: user.id,
                 name: user.name,

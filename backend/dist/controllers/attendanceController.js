@@ -9,8 +9,12 @@ const redis_1 = require("../config/redis");
 const crypto_1 = __importDefault(require("crypto"));
 const startSession = async (req, res) => {
     try {
-        // 10 dakika varsayılan süre
-        const { teacherId, courseId, durationInMinutes = 10 } = req.body;
+        const teacherId = req.user?.id;
+        const { courseId, durationInMinutes = 10 } = req.body;
+        if (!teacherId) {
+            res.status(401).json({ error: 'Yetkisiz erişim.' });
+            return;
+        }
         // 1. Dersi ve Hocayı Doğrula (Güvenlik)
         const course = await database_1.prisma.course.findFirst({
             where: { id: courseId, teacherId: teacherId }
@@ -56,7 +60,12 @@ const startSession = async (req, res) => {
 exports.startSession = startSession;
 const markAttendance = async (req, res) => {
     try {
-        const { studentId, deviceId, beaconToken, rssiValue } = req.body;
+        const studentId = req.user?.id;
+        const { deviceId, beaconToken, rssiValue } = req.body;
+        if (!studentId) {
+            res.status(401).json({ error: 'Yetkisiz erişim.' });
+            return;
+        }
         // 1. Önce cihaz kontrolü (Sistemi kandırmaya çalışıyor mu?)
         const student = await database_1.prisma.user.findUnique({
             where: { id: studentId }

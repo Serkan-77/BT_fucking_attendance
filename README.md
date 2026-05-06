@@ -1,26 +1,33 @@
 # Bluetooth Attendance System
 
-Bluetooth tabanli yoklama sistemi. Ogretmen yoklama oturumu baslatir, ogrenci BLE uzerinden beacon sinyalini algilar ve yoklamayi gonderir.
+Bluetooth tabanli akilli yoklama sistemi:
+- Ogretmen oturumu baslatir
+- Beacon adi (`ATTEND-XXXXXX`) yayinlanir
+- Ogrenci BLE scan ile beacon'i bulur
+- Yoklama backend'e kaydedilir
+- Ogretmen paneli anlik guncellenir
 
 ## Proje Bilesenleri
 
-- `backend`: Express + Prisma + Redis + Socket.IO
-- `frontend`: React + Vite ogretmen paneli
-- `StudentAppExpo`: Expo tabanli ogrenci mobil uygulamasi (BLE scan)
+- `backend`: Express + Prisma + Redis + Socket.IO + JWT auth
+- `frontend`: React + Vite ogretmen web paneli
+- `StudentAppExpo`: Ogrenci Android uygulamasi (BLE scan + JWT login)
+- `TeacherAppExpo`: Ogretmen Android uygulamasi (JWT login + session start + BLE advertise)
 
-## Mimari Ozet
+## Mimari Akis
 
-1. Ogretmen panelden yoklama baslatir (`/api/attendance/start`).
-2. Backend session olusturur ve token uretir.
-3. Backend token'i Redis'e TTL ile yazar.
-4. Beacon local name olarak `ATTEND-<TOKEN>` formatinda yayinlanir.
-5. Ogrenci app beacon'i tarar, token ve RSSI ile `/api/attendance/attend` endpoint'ine istek yollar.
-6. Backend kontrol eder:
+1. Ogretmen login olur (`/api/auth/login`).
+2. Ogretmen session baslatir (`/api/attendance/start`).
+3. Backend token ve `beaconName` uretir, Redis'e TTL ile kaydeder.
+4. Beacon local name `ATTEND-<TOKEN>` olarak yayinlanir.
+5. Ogrenci beacon'i tarar, login token + beacon token + rssi ile `/api/attendance/attend` gonderir.
+6. Backend su kontrolleri yapar:
+   - role ve JWT
    - device lock
    - enrollment
-   - session aktif/sure
+   - session active/sure
    - duplicate attendance
-7. Kayit basariliysa Socket.IO ile panel anlik guncellenir.
+7. Basarili kayit Socket.IO ile ogretmen paneline anlik iletilir.
 
 ## Gereksinimler
 
@@ -28,36 +35,36 @@ Bluetooth tabanli yoklama sistemi. Ogretmen yoklama oturumu baslatir, ogrenci BL
 - npm
 - PostgreSQL
 - Redis
-- Android cihaz (BLE test icin onerilir)
+- Android cihazlar (test icin onerilen)
 
-## Kurulum
-
-## 1) Backend
+## Backend Kurulumu
 
 ```bash
 cd backend
 npm install
 ```
 
-`backend/.env` dosyasina en az su degerleri eklenmeli:
+`backend/.env`:
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB_NAME"
+JWT_SECRET="replace-with-long-random-secret"
+FRONTEND_ORIGIN="http://localhost:5173"
 ```
 
-Prisma migration:
+Migration:
 
 ```bash
 npx prisma migrate deploy
 ```
 
-Gelistirme modunda calistir:
+Calistirma:
 
 ```bash
 npm run dev
 ```
 
-## 2) Frontend
+## Frontend Kurulumu
 
 ```bash
 cd frontend
@@ -65,9 +72,9 @@ npm install
 npm run dev
 ```
 
-Varsayilan: `http://localhost:5173`
+Panel: `http://localhost:5173`
 
-## 3) StudentAppExpo (Android)
+## StudentAppExpo (Android)
 
 ```bash
 cd StudentAppExpo
@@ -75,49 +82,53 @@ npm install
 npx expo run:android
 ```
 
-Onemli: `StudentAppExpo/App.tsx` icindeki `API_URL` bilgisayarin LAN IP'si olmali.
-Ornek:
+Not: `StudentAppExpo/App.tsx` icindeki `API_URL`, backend calisan bilgisayarin LAN IP'si olmali.
+Ornek: `http://192.168.1.45:3000/api`
 
-```ts
-const API_URL = "http://192.168.1.45:3000/api";
+## TeacherAppExpo (Android)
+
+```bash
+cd TeacherAppExpo
+npm install
+npx expo run:android
 ```
 
-## Veritabani Test Verisi
+Not: `TeacherAppExpo/App.tsx` icindeki `API_URL`, backend calisan bilgisayarin LAN IP'si olmali.
 
-Minimum test icin su iliskiler lazim:
+## Minimum Test Verisi (DB)
 
-- 1 adet `TEACHER`
-- 1 adet `STUDENT`
-- 1 adet `COURSE` (teacher ile iliskili)
-- 1 adet `ENROLLMENT` (student + course)
+Test icin en az:
+- 1 `TEACHER`
+- 1 `STUDENT`
+- 1 `COURSE` (teacher ile bagli)
+- 1 `ENROLLMENT` (student-course baglantisi)
 
-Frontend panelde `teacherId` ve `courseId` gerekli.
-
-## Sistemi Calistirma Sirasi
+## Hizli Calistirma Sirasi
 
 1. Redis'i baslat
-2. PostgreSQL erisilebilir oldugunu kontrol et
-3. Backend'i calistir (`npm run dev`)
-4. Frontend'i calistir (`npm run dev`)
-5. Android ogrenci app'i ac
-6. Ogretmen panelden oturum baslat
-7. Beacon advertise et (`ATTEND-XXXXXX`)
-8. Ogrenci app'ten yoklama at
+2. PostgreSQL baglantisini dogrula
+3. Backend `npm run dev`
+4. Frontend `npm run dev`
+5. Teacher app veya web panelden login + session baslat
+6. Student app ile login + BLE scan + yoklama
 
 ## Test Dokumanlari
 
-- Genel test plani: `TEST_PLAN.md`
-- Android odakli test plani: `ANDROID_TEST_PLAN.md`
+- Genel: `TEST_PLAN.md`
+- Android odakli: `ANDROID_TEST_PLAN.md`
+- iOS notlari: `IOS_TEST_PLAN.md`
+
+## Test ve CI
+
+- Backend unit/integration test: `cd backend && npm test`
+- Backend build: `cd backend && npm run build`
+- Frontend build: `cd frontend && npm run build`
+- Student type-check: `cd StudentAppExpo && npx tsc --noEmit`
+- Teacher type-check: `cd TeacherAppExpo && npm run type-check`
+- CI workflow: `.github/workflows/ci.yml`
 
 ## Bilinen Sinirlar
 
-- iOS'ta custom native BLE test icin Apple Developer hesabı gerekir.
-- Su an ogretmen beacon yayini proje icinde native ogretmen app ile degil, harici beacon app ile yapiliyor.
-
-## Sonraki Gelistirme Adimlari
-
-- Ogretmen icin native beacon yayini yapan mobil app
-- JWT + bcrypt ile auth sertlestirme
-- Otomatik backend testleri (Jest + Supertest)
-- CI pipeline ve temel smoke testler
+- iOS native BLE testleri icin Apple Developer hesabi gerekebilir.
+- BLE davranisi cihaza ve Android surumune gore degisiklik gosterebilir.
 

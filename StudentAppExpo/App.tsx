@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Platform, PermissionsAndroid } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Platform, PermissionsAndroid, TextInput } from 'react-native';
 import axios from 'axios';
 import { Bluetooth, Search, CheckCircle2 } from 'lucide-react-native';
 import BleManager from 'react-native-ble-manager';
@@ -21,8 +21,10 @@ export default function App() {
   const [message, setMessage] = useState('Yakındaki ders beacon sinyali aranıyor...');
   const [isDone, setIsDone] = useState(false);
   const [beaconInfo, setBeaconInfo] = useState<string>('');
-  const studentId = '19894d4c-8f38-4072-b350-634158f84e85';
-  const deviceId = 'iphone-serkan-unique';
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [deviceId, setDeviceId] = useState('android-student-001');
+  const [token, setToken] = useState('');
 
   const ensureBluetoothPermissions = async () => {
     if (Platform.OS !== 'android') return;
@@ -98,10 +100,11 @@ export default function App() {
       setBeaconInfo(`${beacon.label} | RSSI: ${beacon.rssiValue}`);
 
       const res = await axios.post(`${API_URL}/attendance/attend`, {
-        studentId,
         deviceId,
         beaconToken: beacon.token,
         rssiValue: beacon.rssiValue
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
       });
 
       if (res.status === 200) {
@@ -111,6 +114,29 @@ export default function App() {
     } catch (err) {
       setMessage('Hata: Beacon bulunamadı, sinyal zayıf veya oturum geçersiz.');
       console.log(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogin = async () => {
+    setLoading(true);
+    try {
+      const res = await axios.post(`${API_URL}/auth/login`, {
+        email,
+        password,
+        deviceId
+      });
+      if (res.data.user.role !== 'STUDENT') {
+        setMessage('Bu hesap öğrenci hesabı değil.');
+        return;
+      }
+
+      setToken(res.data.accessToken);
+      setMessage(`Giriş başarılı: ${res.data.user.name}`);
+    } catch (error) {
+      console.log(error);
+      setMessage('Giriş başarısız.');
     } finally {
       setLoading(false);
     }
@@ -127,9 +153,19 @@ export default function App() {
         <Text style={styles.title}>Ders Katılımı</Text>
         <Text style={styles.status}>{message}</Text>
         {!!beaconInfo && <Text style={styles.meta}>{beaconInfo}</Text>}
+        {!token && (
+          <>
+            <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Öğrenci email" autoCapitalize="none" />
+            <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="Şifre" secureTextEntry />
+            <TextInput style={styles.input} value={deviceId} onChangeText={setDeviceId} placeholder="Cihaz ID" />
+            <TouchableOpacity style={styles.btn} onPress={handleLogin} disabled={loading || !email || !password || !deviceId}>
+              {loading ? <ActivityIndicator color="white" /> : <Text style={styles.btnText}>Giriş Yap</Text>}
+            </TouchableOpacity>
+          </>
+        )}
         
-        {!isDone && (
-          <TouchableOpacity style={styles.btn} onPress={handleAttend} disabled={loading}>
+        {!isDone && !!token && (
+          <TouchableOpacity style={styles.btn} onPress={handleAttend} disabled={loading || !token}>
             {loading ? <ActivityIndicator color="white" /> : <Text style={styles.btnText}>Sinyal Ara ve Katıl</Text>}
           </TouchableOpacity>
         )}
@@ -144,6 +180,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: 'bold', marginTop: 15 },
   status: { color: '#64748b', textAlign: 'center', marginVertical: 15 },
   meta: { color: '#0f766e', fontSize: 12, marginBottom: 15, textAlign: 'center' },
+  input: { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, width: '100%', padding: 10, marginBottom: 10 },
   btn: { backgroundColor: '#6366f1', paddingVertical: 15, paddingHorizontal: 40, borderRadius: 15 },
   btnText: { color: 'white', fontWeight: 'bold' }
 });

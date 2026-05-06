@@ -7,14 +7,16 @@ const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
 const http_1 = require("http");
 const socket_io_1 = require("socket.io");
+require("dotenv/config");
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const attendanceRoutes_1 = __importDefault(require("./routes/attendanceRoutes"));
 require("./config/redis");
 const app = (0, express_1.default)();
 const PORT = process.env.PORT || 3000;
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
 // --- 1. MIDDLEWARES (Önce Bunlar Gelmeli!) ---
 app.use((0, cors_1.default)({
-    origin: "http://localhost:5173", // Frontend adresin
+    origin: FRONTEND_ORIGIN,
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true
 }));
@@ -23,7 +25,7 @@ app.use(express_1.default.json());
 const httpServer = (0, http_1.createServer)(app);
 const io = new socket_io_1.Server(httpServer, {
     cors: {
-        origin: "http://localhost:5173",
+        origin: FRONTEND_ORIGIN,
         methods: ["GET", "POST"],
         credentials: true
     }

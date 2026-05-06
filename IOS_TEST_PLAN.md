@@ -18,7 +18,7 @@ Asagidaki uc noktadan uca akislarin calistigini dogrulamak:
 - Backend calisiyor olmali (`backend` klasorunde `npm run dev`)
 - Frontend calisiyor olmali (`frontend` klasorunde `npm run dev`)
 - Ogrenci uygulamasi cihaza kurulu olmali (Android dev-client onerilir)
-- Ogretmen cihazinda beacon advertise eden bir uygulama olmali (orn. nRF Connect)
+- Ogretmen beacon yayini icin TeacherAppExpo veya harici advertise uygulamasi
 
 ## 3) On Kontroller
 
@@ -32,7 +32,7 @@ Asagidaki uc noktadan uca akislarin calistigini dogrulamak:
 
 ### A) Happy Path (Ana Akis)
 
-1. Ogretmen panelde `teacherId` ve `courseId` girer.
+1. Ogretmen panelde login olur ve `courseId` girer.
 2. `Yoklamayi Baslat` butonuna basar.
 3. Ekranda `Canli Sifre` ve `BLE Yayin Adi` gorunur.
 4. Ogretmen cihazinda beacon local name olarak paneldeki `BLE Yayin Adi` (`ATTEND-XXXXXX`) ile advertise baslatilir.

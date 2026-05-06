@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
+import bcrypt from 'bcryptjs';
+import { signAccessToken } from '../utils/jwt';
 
 export const login = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -15,8 +17,18 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // (Not: Şimdilik şifreyi düz metin kontrol ediyoruz, daha sonra bcrypt ekleyeceğiz)
-    if (user.password !== password) {
+    let passwordMatches = await bcrypt.compare(password, user.password);
+    // Geriye dönük uyumluluk: eski plain password kayıtlarını ilk girişte hash'e yükselt
+    if (!passwordMatches && user.password === password) {
+      const hashedPassword = await bcrypt.hash(password, 10);
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { password: hashedPassword }
+      });
+      passwordMatches = true;
+    }
+
+    if (!passwordMatches) {
       res.status(401).json({ error: 'Hatalı şifre.' });
       return;
     }
@@ -44,8 +56,11 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     }
 
     // 3. Başarılı Giriş
+    const token = signAccessToken({ userId: user.id, role: user.role });
+
     res.status(200).json({
       message: 'Giriş başarılı!',
+      accessToken: token,
       user: {
         id: user.id,
         name: user.name,

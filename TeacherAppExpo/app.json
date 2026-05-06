@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "TeacherAppExpo",
+    "slug": "TeacherAppExpo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.serkan.teacherapp"
+    },
+    "android": {
+      "package": "com.serkan.teacherapp",
+      "permissions": [
+        "android.permission.BLUETOOTH_ADVERTISE",
+        "android.permission.BLUETOOTH_CONNECT"
+      ]
+    }
+  }
+}
+

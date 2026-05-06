@@ -5,8 +5,12 @@ import crypto from 'crypto';
 
 export const startSession = async (req: Request, res: Response): Promise<void> => {
   try {
-    // 10 dakika varsayılan süre
-    const { teacherId, courseId, durationInMinutes = 10 } = req.body;
+    const teacherId = req.user?.id;
+    const { courseId, durationInMinutes = 10 } = req.body;
+    if (!teacherId) {
+      res.status(401).json({ error: 'Yetkisiz erişim.' });
+      return;
+    }
 
     // 1. Dersi ve Hocayı Doğrula (Güvenlik)
     const course = await prisma.course.findFirst({
@@ -61,7 +65,12 @@ export const startSession = async (req: Request, res: Response): Promise<void> =
 
 export const markAttendance = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { studentId, deviceId, beaconToken, rssiValue } = req.body;
+    const studentId = req.user?.id;
+    const { deviceId, beaconToken, rssiValue } = req.body;
+    if (!studentId) {
+      res.status(401).json({ error: 'Yetkisiz erişim.' });
+      return;
+    }
 
     // 1. Önce cihaz kontrolü (Sistemi kandırmaya çalışıyor mu?)
     const student = await prisma.user.findUnique({

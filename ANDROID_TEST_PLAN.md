@@ -6,7 +6,7 @@ Bu dokuman, sistemi iOS olmadan sadece Android ogrenci cihazi ile test etmek ici
 
 Asagidaki akisin Android cihaz ile calistigini dogrulamak:
 
-1. Ogretmen web panelden yoklama baslatir.
+1. Ogretmen (web veya TeacherAppExpo) login olur ve yoklama baslatir.
 2. Sistem `beaconToken` ve `beaconName` (`ATTEND-XXXXXX`) uretir.
 3. Ogretmen cihaz beacon advertise eder.
 4. Android ogrenci uygulamasi beacon'i BLE ile yakalar.
@@ -41,6 +41,14 @@ npm install
 npm run dev
 ```
 
+### TeacherAppExpo (opsiyonel ama onerilen)
+
+```bash
+cd TeacherAppExpo
+npm install
+npx expo run:android
+```
+
 ### StudentAppExpo (Android)
 
 ```bash
@@ -53,11 +61,12 @@ Not: USB ile bagli cihaz yoksa Android emulator kullanabilirsin. Gercek BLE test
 
 ## 4) Ana Test (Happy Path)
 
-1. Frontend panelde `teacherId` ve `courseId` gir.
-2. `Yoklamayi Baslat` butonuna tikla.
-3. Ekranda cikan `BLE Yayin Adi` degerini not al (`ATTEND-XXXXXX`).
-4. Beacon uygulamasinda local name olarak bu degeri girip advertise baslat.
-5. Android ogrenci app'te `Sinyal Ara ve Katil` butonuna bas.
+1. Frontend panelde ogretmen login ol.
+2. `courseId` gir.
+3. `Yoklamayi Baslat` butonuna tikla.
+4. Ekranda cikan `BLE Yayin Adi` degerini not al (`ATTEND-XXXXXX`).
+5. Beacon uygulamasinda local name olarak bu degeri girip advertise baslat.
+6. Android ogrenci app'te once login ol, sonra `Sinyal Ara ve Katil` butonuna bas.
 
 Beklenen:
 

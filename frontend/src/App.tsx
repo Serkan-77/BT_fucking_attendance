@@ -16,7 +16,10 @@ interface AttendedStudent {
 function App() {
   const [students, setStudents] = useState<AttendedStudent[]>([]);
   const [courseId, setCourseId] = useState('');
-  const [teacherId, setTeacherId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authToken, setAuthToken] = useState('');
+  const [teacherName, setTeacherName] = useState('');
   const [activeSession, setActiveSession] = useState<{token: string, beaconName: string, expiresAt: string} | null>(null);
   const [timeLeft, setTimeLeft] = useState('00:00');
   const [loading, setLoading] = useState(false);
@@ -59,14 +62,37 @@ function App() {
     return () => clearInterval(timer);
   }, [activeSession]);
 
+  const loginTeacher = async () => {
+    setLoading(true);
+    try {
+      const res = await axios.post(`${API_URL}/auth/login`, { email, password });
+      if (res.data.user.role !== 'TEACHER') {
+        alert('Bu hesap öğretmen hesabı değil.');
+        return;
+      }
+
+      setAuthToken(res.data.accessToken);
+      setTeacherName(res.data.user.name);
+    } catch (err) {
+      alert('Giriş başarısız!');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const startNewSession = async () => {
     setLoading(true);
     try {
-      const res = await axios.post(`${API_URL}/attendance/start`, {
-        teacherId,
-        courseId,
-        durationInMinutes: 5
-      });
+      const res = await axios.post(
+        `${API_URL}/attendance/start`,
+        {
+          courseId,
+          durationInMinutes: 5
+        },
+        {
+          headers: { Authorization: `Bearer ${authToken}` }
+        }
+      );
       setActiveSession({ token: res.data.beaconToken, beaconName: res.data.beaconName, expiresAt: res.data.expiresAt });
       setStudents([]); // Yeni yoklamada listeyi sıfırla
     } catch (err) {
@@ -88,12 +114,33 @@ function App() {
           
           {!activeSession ? (
             <div className="flex flex-col md:flex-row items-center gap-3">
-              <input
-                value={teacherId}
-                onChange={(e) => setTeacherId(e.target.value)}
-                placeholder="Teacher ID"
-                className="border border-slate-200 rounded-xl px-3 py-2 text-sm"
-              />
+              {!authToken && (
+                <>
+                  <input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Teacher email"
+                    className="border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                  />
+                  <input
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Password"
+                    type="password"
+                    className="border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                  />
+                  <button
+                    onClick={loginTeacher}
+                    disabled={loading || !email || !password}
+                    className="bg-slate-700 hover:bg-slate-800 text-white px-6 py-3 rounded-2xl font-bold"
+                  >
+                    {loading ? 'Giriş...' : 'Öğretmen Girişi'}
+                  </button>
+                </>
+              )}
+              {authToken && (
+                <span className="text-sm font-semibold text-emerald-700">Giriş yapan: {teacherName}</span>
+              )}
               <input
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
@@ -102,7 +149,7 @@ function App() {
               />
             <button 
               onClick={startNewSession}
-                disabled={loading || !teacherId || !courseId}
+                disabled={loading || !authToken || !courseId}
               className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-2xl font-bold flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-indigo-200"
             >
               <Play size={20} fill="currentColor" />
